@@ -10,12 +10,12 @@ class Command {
 
     public toString(): string {
         let cmdStr = `::${this.command}`;
-        if (Object.keys(this.properties).length > 0) {
-            const properties = Object.entries(this.properties)
-                .filter(([key, val]) => Object.hasOwn(this.properties, key) && val)
-                .map(([key, val]) => `${key}=${escapeProperty(val)}`)
-                .join(',');
+        const properties = Object.entries(this.properties)
+            .filter(([, val]) => val !== undefined && val !== null && val !== '')
+            .map(([key, val]) => `${key}=${escapeProperty(val)}`)
+            .join(',');
 
+        if (properties.length > 0) {
             cmdStr += ` ${properties}`;
         }
 
