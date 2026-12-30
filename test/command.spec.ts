@@ -20,13 +20,35 @@ void describe('command', async () => {
             equal(actual, expected);
         });
 
-        await test('omit the property separator when every property is undefined', () => {
-            equal(issueCommand('error', { file: undefined, line: undefined }, 'msg'), `::error::msg${EOL}`);
+        await test('keep the Toolkit separator when all supplied properties are omitted', () => {
+            equal(issueCommand('error', { line: undefined }, 'msg'), `::error ::msg${EOL}`);
         });
 
-        await test('preserve zero and false while omitting nullish and empty values', () => {
-            const properties = { file: undefined, line: 0, endLine: null, col: 0, title: '', flag: false };
-            equal(issueCommand('warning', properties, 'msg'), `::warning line=0,col=0,flag=false::msg${EOL}`);
+        await test('omit falsy properties alongside a truthy property', () => {
+            const properties = { file: 'src.ts', line: 0, endLine: null, title: '', flag: false };
+            equal(issueCommand('warning', properties, 'msg'), `::warning file=src.ts::msg${EOL}`);
+        });
+
+        await test('omit inherited enumerable properties', () => {
+            const properties = { file: 'src.ts' };
+            Object.setPrototypeOf(properties, { inherited: 'ignored' });
+            equal(issueCommand('warning', properties, 'msg'), `::warning file=src.ts::msg${EOL}`);
+        });
+
+        await test('use the Toolkit fallback for an empty command name', () => {
+            equal(issueCommand('', {}, 'msg'), `::missing.command::msg${EOL}`);
+        });
+
+        await test('JSON-serialize non-string properties and messages before escaping', () => {
+            const properties = { data: ['a', 'b'] };
+            equal(
+                issueCommand('warning', properties, { ratio: '100%' }),
+                `::warning data=["a"%2C"b"]::{"ratio":"100%25"}${EOL}`,
+            );
+        });
+
+        await test('serialize a null message as empty', () => {
+            equal(issueCommand('warning', {}, null), `::warning::${EOL}`);
         });
 
         await test('ignore empty properties', () => {

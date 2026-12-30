@@ -8,7 +8,19 @@ const map: Record<string, string> = {
 
 const replacer = (match: string): string => map[match]!;
 
-export const escapeData = (s: unknown): string => String(s).replace(/[%\r\n]/gu, replacer);
-export const escapeProperty = (s: unknown): string => String(s).replace(/[%\r\n:,]/gu, replacer);
+function toCommandValue(value: unknown): string {
+    if (value === null || value === undefined) {
+        return '';
+    }
+
+    if (typeof value === 'string' || value instanceof String) {
+        return value as string;
+    }
+
+    return JSON.stringify(value);
+}
+
+export const escapeData = (s: unknown): string => toCommandValue(s).replace(/[%\r\n]/gu, replacer);
+export const escapeProperty = (s: unknown): string => toCommandValue(s).replace(/[%\r\n:,]/gu, replacer);
 export const formatMessage = (message: string, ruleId: string | null | undefined): string =>
     ruleId ? `${message} (${ruleId})` : message;
